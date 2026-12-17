@@ -1,0 +1,21 @@
+#!/bin/bash
+# HomeLink hlvideo launcher with Ed25519 device_private repair (2026-12-17).
+# HomeLink 0.7.19 writes a malformed 64-byte "private key" whose public half
+# does not match its seed, so HomeKit Pair-Setup M6 signatures never verify.
+set -u
+dir="$(cd "$(dirname "$0")" && pwd)"
+cfg=""
+args=("$@")
+i=0
+while [ $i -lt $# ]; do
+  if [ "${args[$i]}" = "-c" ]; then
+    j=$((i+1))
+    if [ $j -lt $# ]; then cfg="${args[$j]}"; fi
+  fi
+  i=$((i+1))
+done
+if [ -n "$cfg" ] && [ -f "$cfg" ]; then
+  result="$("$dir/hlkeyfix" "$cfg" 2>&1)" || true
+  { printf '%s\n' "$result" >> "$(dirname "$cfg")/hlkeyfix.log"; } 2>/dev/null || true
+fi
+exec -a "$0" "$dir/hlvideo.orig" "$@"

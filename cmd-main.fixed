@@ -1,0 +1,23 @@
+#!/bin/bash
+umask 077
+# PATH fix (2026-12-17): trim app launcher starts us with empty PATH
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+cd "${TRIM_PKGVAR:?}" || exit 1
+bin="${TRIM_APPDEST:?}/server/lanlink"
+running(){
+ read -r pid < app.pid 2>/dev/null && [[ "$pid" =~ ^[0-9]+$ ]] && [[ /proc/$pid/exe -ef "$bin" ]] && kill -0 "$pid" 2>/dev/null
+}
+case "$1" in
+ start)
+ [ -f app.pid ] && running && exit 0
+ unset wizard_pass
+ nohup "$bin" </dev/null >> service.log 2>&1 &
+ echo $! > app.pid
+ sleep 1
+ running || exit 1 ;;
+ stop)
+ if [ -f app.pid ] && running; then kill "$pid" || exit 1; fi
+ rm -f app.pid ;;
+ status) [ -f app.pid ] && running || exit 3 ;;
+ *) exit 1 ;;
+esac
